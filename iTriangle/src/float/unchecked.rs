@@ -18,7 +18,7 @@ use i_tree::Expiration;
 /// # Safety Requirements
 /// - Outer contours must be counter-clockwise
 /// - Holes must be clockwise
-/// - Steiner points must lie strictly within the shape
+/// - On the integer grid, Steiner points must be unique and lie strictly inside the shape
 pub trait UncheckedTriangulatable<P: FloatPointCompatible> {
     /// Triangulates float geometry without validation or simplification.
     fn unchecked_triangulate(&self) -> RawTriangulation<P> {
