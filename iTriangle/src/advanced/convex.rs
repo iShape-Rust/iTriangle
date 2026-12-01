@@ -46,7 +46,7 @@ pub(super) struct Edge {
 }
 
 pub(super) struct ConvexPolygonBuilder<I: IntNumber> {
-    nodes: Vec<Node<I>>,
+    pub(super) nodes: Vec<Node<I>>,
     pub(super) edges: Vec<Edge>,
 }
 
