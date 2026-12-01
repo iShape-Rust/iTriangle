@@ -7,7 +7,6 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::convert::identity;
 use i_overlay::i_float::int::number::int::IntNumber;
-use i_overlay::i_float::int::number::wide_int::WideIntNumber;
 use i_overlay::i_float::int::point::IntPoint;
 use i_overlay::i_float::triangle::Triangle;
 
@@ -106,7 +105,7 @@ impl<I: IntNumber> ConvexPolygonBuilder<I> {
             let prev = self.nodes[node.prev];
             let next = self.nodes[index];
             if neighbor_by_node[node.prev] == neighbor
-                && Triangle::area_two(prev.point, node.point, next.point) == I::Wide::ZERO
+                && Triangle::is_line(prev.point, node.point, next.point)
             {
                 continue;
             }
