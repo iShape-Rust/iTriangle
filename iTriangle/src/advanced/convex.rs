@@ -9,7 +9,6 @@ use i_overlay::i_float::int::number::wide_int::WideIntNumber;
 use i_overlay::i_float::int::point::IntPoint;
 use i_overlay::i_float::triangle::Triangle;
 use i_overlay::i_shape::int::shape::IntContour;
-use i_overlay::i_shape::int::simple::Simplify;
 
 /// Strategy for splitting convex regions that exceed the vertex limit.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -64,11 +63,13 @@ impl<I: IntNumber> ConvexPolygonBuilder<I> {
 
         let mut node = self.nodes[count - 1];
         for _ in 0..count {
-            contour.push(node.point);
-            node = self.nodes[node.next];
+            let prev = self.nodes[node.prev].point;
+            let next = self.nodes[node.next];
+            if Triangle::is_not_line(prev, node.point, next.point) {
+                contour.push(node.point);
+            }
+            node = next;
         }
-
-        contour.simplify_contour();
 
         contour
     }
