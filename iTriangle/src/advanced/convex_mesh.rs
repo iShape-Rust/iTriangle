@@ -1,56 +1,27 @@
 use crate::advanced::convex::ConvexPolygonBuilder;
 use crate::advanced::delaunay::IntDelaunay;
+pub use crate::geom::convex_mesh::SharedEdge;
+use crate::geom::convex_mesh::{self, FaceLayout};
 use crate::index::{Index, NIL_INDEX};
 use alloc::vec;
 use alloc::vec::Vec;
-use core::ops::Range;
+use core::convert::identity;
 use i_overlay::i_float::int::number::int::IntNumber;
 use i_overlay::i_float::int::number::wide_int::WideIntNumber;
 use i_overlay::i_float::int::point::IntPoint;
 use i_overlay::i_float::triangle::Triangle;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SharedEdge {
-    pub edge_index: usize,
-    pub neighbor: usize,
-}
-
-#[derive(Clone, Default)]
-struct FaceLayout {
-    contour: Range<usize>,
-    shared_edges: Range<usize>,
-}
-
-pub struct ConvexMesh<I: IntNumber> {
-    points: Vec<IntPoint<I>>,
-    shared_edges: Vec<SharedEdge>,
-    faces: Vec<FaceLayout>,
-}
-
-impl<I: IntNumber> ConvexMesh<I> {
-    pub fn len(&self) -> usize {
-        self.faces.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.faces.is_empty()
-    }
-
-    pub fn contour(&self, face: usize) -> &[IntPoint<I>] {
-        &self.points[self.faces[face].contour.clone()]
-    }
-
-    pub fn shared_edges(&self, face: usize) -> &[SharedEdge] {
-        &self.shared_edges[self.faces[face].shared_edges.clone()]
-    }
-
-    pub fn neighbors(&self, face: usize) -> impl ExactSizeIterator<Item = usize> + '_ {
-        self.shared_edges(face).iter().map(|edge| edge.neighbor)
-    }
-}
+pub type ConvexMesh<I> = convex_mesh::ConvexMesh<IntPoint<I>>;
 
 impl<I: IntNumber> IntDelaunay<I> {
     pub fn to_convex_mesh(&self) -> ConvexMesh<I> {
+        self.convex_mesh_with(identity)
+    }
+
+    pub(crate) fn convex_mesh_with<P>(
+        &self,
+        map_point: impl Fn(IntPoint<I>) -> P,
+    ) -> convex_mesh::ConvexMesh<P> {
         // first tour
         // fill triangle_owner
         let mut triangle_owner = vec![NIL_INDEX; self.triangles.len()];
@@ -74,7 +45,7 @@ impl<I: IntNumber> IntDelaunay<I> {
             face_count += 1;
         }
 
-        let mut mesh = ConvexMesh {
+        let mut mesh = convex_mesh::ConvexMesh {
             points: Vec::new(),
             shared_edges: Vec::new(),
             faces: vec![FaceLayout::default(); face_count],
@@ -105,7 +76,7 @@ impl<I: IntNumber> IntDelaunay<I> {
                     neighbor_by_node[edge.a] = neighbor;
                 }
             }
-            builder.write_face(face, &neighbor_by_node, &mut mesh);
+            builder.write_face(face, &neighbor_by_node, &mut mesh, &map_point);
         }
 
         mesh
@@ -113,7 +84,13 @@ impl<I: IntNumber> IntDelaunay<I> {
 }
 
 impl<I: IntNumber> ConvexPolygonBuilder<I> {
-    fn write_face(&self, face: usize, neighbor_by_node: &[usize], mesh: &mut ConvexMesh<I>) {
+    fn write_face<P>(
+        &self,
+        face: usize,
+        neighbor_by_node: &[usize],
+        mesh: &mut convex_mesh::ConvexMesh<P>,
+        map_point: &impl Fn(IntPoint<I>) -> P,
+    ) {
         let contour_start = mesh.points.len();
         let shared_start = mesh.shared_edges.len();
         let mut index = self.nodes.len() - 1;
@@ -140,7 +117,7 @@ impl<I: IntNumber> ConvexPolygonBuilder<I> {
                     neighbor,
                 });
             }
-            mesh.points.push(node.point);
+            mesh.points.push(map_point(node.point));
         }
 
         mesh.faces[face] = FaceLayout {
