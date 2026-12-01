@@ -51,7 +51,6 @@ impl<I: IntNumber> ConvexMesh<I> {
 
 impl<I: IntNumber> IntDelaunay<I> {
     pub fn to_convex_mesh(&self) -> ConvexMesh<I> {
-
         // first tour
         // fill triangle_owner
         let mut triangle_owner = vec![NIL_INDEX; self.triangles.len()];
