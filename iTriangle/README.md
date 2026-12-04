@@ -11,7 +11,7 @@ iTriangle provides reliable, deterministic 2D polygon triangulation for complex 
 
 *For detailed performance benchmarks, check out the* [Performance Comparison](https://ishape-rust.github.io/iShape-js/triangle/performance/performance.html)
 
-<img src="readme/triangulation_process.gif" width="512"/>
+<img src="https://raw.githubusercontent.com/iShape-Rust/iTriangle/blob/main/readme/triangulation_process.gif" width="512"/>
 
 ## Table of Contents
 
