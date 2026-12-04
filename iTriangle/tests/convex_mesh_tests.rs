@@ -1,13 +1,13 @@
 use i_overlay::i_float::int::point::IntPoint;
+use i_overlay::i_float::int_pnt;
+use i_overlay::i_shape::int_path;
 use i_triangle::advanced::convex_mesh::ConvexMesh;
 use i_triangle::advanced::delaunay::IntDelaunay;
 use i_triangle::geom::point::IndexPoint;
 use i_triangle::geom::triangle::IntTriangle;
 use i_triangle::int::triangulatable::IntTriangulatable;
 
-type Point = IntPoint<i32>;
-
-fn shared_edges(mesh: &ConvexMesh<i32>, face: usize) -> Vec<(Point, Point, usize)> {
+fn shared_edges(mesh: &ConvexMesh<i32>, face: usize) -> Vec<(IntPoint<i32>, IntPoint<i32>, usize)> {
     let contour = mesh.contour(face);
     mesh.shared_edges(face)
         .iter()
@@ -21,7 +21,7 @@ fn shared_edges(mesh: &ConvexMesh<i32>, face: usize) -> Vec<(Point, Point, usize
 
 #[test]
 fn cross_keeps_vertices_where_the_neighbor_changes() {
-    let cross = [
+    let cross = int_path![
         [-3, 1],
         [-3, -1],
         [-1, -1],
@@ -34,9 +34,7 @@ fn cross_keeps_vertices_where_the_neighbor_changes() {
         [1, 3],
         [-1, 3],
         [-1, 1],
-    ]
-    .map(|[x, y]| Point::new(x, y))
-    .to_vec();
+    ];
     let mesh = cross.triangulate().into_delaunay().to_convex_mesh();
 
     assert_eq!(mesh.len(), 3);
@@ -45,15 +43,16 @@ fn cross_keeps_vertices_where_the_neighbor_changes() {
             .find(|&i| mesh.contour(i).contains(&point))
             .unwrap()
     };
-    let middle = face_at(Point::new(3, 1));
-    let bottom = face_at(Point::new(1, -3));
-    let top = face_at(Point::new(1, 3));
-    let bottom_left = Point::new(-1, -1);
-    let bottom_right = Point::new(1, -1);
-    let top_left = Point::new(-1, 1);
-    let top_right = Point::new(1, 1);
+    let middle = face_at(int_pnt!(3, 1));
+    let bottom = face_at(int_pnt!(1, -3));
+    let top = face_at(int_pnt!(1, 3));
+    let bottom_left = int_pnt!(-1, -1);
+    let bottom_right = int_pnt!(1, -1);
+    let top_left = int_pnt!(-1, 1);
+    let top_right = int_pnt!(1, 1);
 
     assert_eq!(mesh.contour(middle).len(), 8);
+
     let middle_edges = shared_edges(&mesh, middle);
     assert_eq!(middle_edges.len(), 2);
     assert!(middle_edges.contains(&(bottom_left, bottom_right, bottom)));
@@ -67,10 +66,8 @@ fn cross_keeps_vertices_where_the_neighbor_changes() {
 
 #[test]
 fn collinear_edges_to_the_same_face_form_one_shared_edge() {
-    let square = [[-2, -2], [2, -2], [2, 2], [-2, 2]]
-        .map(|[x, y]| Point::new(x, y))
-        .to_vec();
-    let center = Point::new(0, 0);
+    let square = int_path![[-2, -2], [2, -2], [2, 2], [-2, 2]];
+    let center = IntPoint::new(0, 0);
     let delaunay = square
         .triangulate_with_steiner_points(&[center])
         .into_delaunay();
@@ -92,11 +89,9 @@ fn collinear_edges_to_the_same_face_form_one_shared_edge() {
 
 #[test]
 fn repeated_steiner_points_produce_the_same_faces_and_links() {
-    let square = [[-4, -4], [4, -4], [4, 4], [-4, 4]]
-        .map(|[x, y]| Point::new(x, y))
-        .to_vec();
-    let a = Point::new(1, -1);
-    let b = Point::new(1, 1);
+    let square = int_path![[-4, -4], [4, -4], [4, 4], [-4, 4]];
+    let a = int_pnt!(1, -1);
+    let b = int_pnt!(1, 1);
     let unique = square
         .triangulate_with_steiner_points(&[a, b])
         .into_delaunay();
@@ -116,7 +111,7 @@ fn repeated_steiner_points_produce_the_same_faces_and_links() {
 
 #[test]
 fn boundary_walk_distinguishes_two_sides_with_the_same_triangle_neighbor() {
-    let points = [[0, 0], [4, 4], [4, 0], [0, 4]].map(|[x, y]| Point::new(x, y));
+    let points = int_path![[0, 0], [4, 4], [4, 0], [0, 4]];
     let triangle = |indices: [usize; 3], neighbors| IntTriangle {
         vertices: indices.map(|i| IndexPoint::new(i, points[i])),
         neighbors,
@@ -135,6 +130,7 @@ fn boundary_walk_distinguishes_two_sides_with_the_same_triangle_neighbor() {
     .to_convex_mesh();
 
     assert_eq!(mesh.len(), 1);
+    
     let contour = mesh.contour(0);
     assert_eq!(contour.len(), 4);
     assert!(points.iter().all(|p| contour.contains(p)));
