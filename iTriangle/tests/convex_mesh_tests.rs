@@ -1,13 +1,15 @@
 use i_overlay::i_float::int::point::IntPoint;
 use i_overlay::i_float::int_pnt;
+use i_overlay::i_shape::float::area::Area;
 use i_overlay::i_shape::int_path;
-use i_triangle::advanced::convex_mesh::ConvexMesh;
 use i_triangle::advanced::delaunay::IntDelaunay;
+use i_triangle::float::triangulatable::Triangulatable;
+use i_triangle::geom::convex_mesh::ConvexMesh;
 use i_triangle::geom::point::IndexPoint;
 use i_triangle::geom::triangle::IntTriangle;
 use i_triangle::int::triangulatable::IntTriangulatable;
 
-fn shared_edges(mesh: &ConvexMesh<i32>, face: usize) -> Vec<(IntPoint<i32>, IntPoint<i32>, usize)> {
+fn shared_edges<P: Copy>(mesh: &ConvexMesh<P>, face: usize) -> Vec<(P, P, usize)> {
     let contour = mesh.contour(face);
     mesh.shared_edges(face)
         .iter()
@@ -130,9 +132,38 @@ fn boundary_walk_distinguishes_two_sides_with_the_same_triangle_neighbor() {
     .to_convex_mesh();
 
     assert_eq!(mesh.len(), 1);
-    
+
     let contour = mesh.contour(0);
     assert_eq!(contour.len(), 4);
     assert!(points.iter().all(|p| contour.contains(p)));
     assert!(mesh.shared_edges(0).is_empty());
+}
+
+#[test]
+fn float_mesh_preserves_hole_area_and_shared_edges() {
+    let shape: Vec<Vec<[f64; 2]>> = vec![
+        vec![[0.0, 0.0], [20.0, 0.0], [20.0, 20.0], [0.0, 20.0]],
+        vec![[5.0, 5.0], [5.0, 15.0], [15.0, 15.0], [15.0, 5.0]],
+    ];
+    let mesh = shape.triangulate().into_delaunay().to_convex_mesh();
+
+    let mut area = 0.0;
+    let mut shared_edge_count = 0;
+    for face in 0..mesh.len() {
+        let face_area = mesh.contour(face).area();
+        assert!(face_area > 0.0, "face {face} has area {face_area}");
+        area += face_area;
+
+        let edges = shared_edges(&mesh, face);
+        shared_edge_count += edges.len();
+        for (a, b, neighbor) in edges {
+            assert_ne!(face, neighbor);
+            assert!(
+                shared_edges(&mesh, neighbor).contains(&(b, a, face)),
+                "face {neighbor} is missing the reverse edge {b:?} -> {a:?} to face {face}"
+            );
+        }
+    }
+    assert!(shared_edge_count > 0);
+    assert!((area - shape.area()).abs() < 1e-6, "mesh area: {area}");
 }
