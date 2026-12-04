@@ -14,10 +14,12 @@ impl EditorApp {
                 .push(
                     Container::new(
                         pick_list(
-                            &ModeOption::ALL[..],
                             Some(self.state.triangle.mode),
-                            on_select_mode,
-                        ).width(Length::Fixed(160.0))
+                            &ModeOption::ALL[..],
+                            ToString::to_string,
+                        )
+                        .on_select(on_select_mode)
+                        .width(Length::Fixed(160.0))
                     )
                         .height(Length::Fill)
                         .align_y(Alignment::Center)
@@ -86,15 +88,17 @@ pub(crate) enum ModeOption {
     Raw,
     Delaunay,
     Convex,
+    ConvexMesh,
     Tessellation,
     CentroidNet,
 }
 
 impl ModeOption {
-    const ALL: [ModeOption; 5] = [
+    const ALL: [ModeOption; 6] = [
         ModeOption::Raw,
         ModeOption::Delaunay,
         ModeOption::Convex,
+        ModeOption::ConvexMesh,
         ModeOption::Tessellation,
         ModeOption::CentroidNet,
     ];
@@ -109,6 +113,7 @@ impl std::fmt::Display for ModeOption {
                 ModeOption::Raw => "Raw",
                 ModeOption::Delaunay => "Delaunay",
                 ModeOption::Convex => "Convex",
+                ModeOption::ConvexMesh => "Convex Mesh",
                 ModeOption::Tessellation => "Tessellation",
                 ModeOption::CentroidNet => "CentroidNet",
             }

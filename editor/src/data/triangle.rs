@@ -5,7 +5,7 @@ use serde::Deserialize;
 
 #[derive(Debug, Clone, Deserialize)]
 pub(crate) struct TriangleTest {
-    pub(crate) paths: Vec<IntPath>,
+    pub(crate) paths: Vec<IntPath<i32>>,
 }
 
 impl TriangleTest {

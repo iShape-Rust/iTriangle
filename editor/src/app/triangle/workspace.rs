@@ -1,3 +1,4 @@
+use i_triangle::advanced::convex_mesh::ConvexMesh;
 use i_triangle::i_overlay::i_shape::int::path::IntPath;
 use i_triangle::i_overlay::i_shape::int::shape::IntContour;
 use i_triangle::int::triangulation::IntTriangulation;
@@ -11,14 +12,16 @@ use iced::widget::Container;
 use iced::{Color, Length, Padding, Size, Vector};
 use crate::app::triangle::control::ModeOption;
 use crate::draw::path::PathWidget;
+use crate::mesh_viewer::convex_mesh::ConvexMeshWidget;
 use crate::mesh_viewer::widget::MeshViewerWidget;
 use crate::path_editor::widget::{PathEditorUpdateEvent, PathEditorWidget};
 
 pub(crate) struct WorkspaceState {
     pub(crate) camera: Camera,
-    pub(crate) paths: Vec<IntPath>,
-    pub(crate) triangulations: Vec<IntTriangulation<usize>>,
-    pub(crate) polygons: Vec<IntContour>,
+    pub(crate) paths: Vec<IntPath<i32>>,
+    pub(crate) triangulations: Vec<IntTriangulation<i32, usize>>,
+    pub(crate) polygons: Vec<IntContour<i32>>,
+    pub(crate) convex_mesh: Option<ConvexMesh<i32>>,
 }
 
 impl EditorApp {
@@ -75,6 +78,14 @@ impl EditorApp {
                     );
 
                 }
+                ModeOption::ConvexMesh => {
+                    if let Some(mesh) = &self.state.triangle.workspace.convex_mesh {
+                        stack = stack.push(ConvexMeshWidget::new(
+                            mesh,
+                            self.state.triangle.workspace.camera,
+                        ));
+                    }
+                }
             }
             stack.push(
                 Container::new(self.triangle_control())
@@ -124,6 +135,12 @@ fn on_update_drag(drag: Vector<f32>) -> AppMessage {
 
 impl Default for WorkspaceState {
     fn default() -> Self {
-        WorkspaceState { camera: Camera::empty(), paths: vec![], triangulations: vec![], polygons: vec![] }
+        Self {
+            camera: Camera::empty(),
+            paths: vec![],
+            triangulations: vec![],
+            polygons: vec![],
+            convex_mesh: None,
+        }
     }
 }

@@ -1,5 +1,6 @@
 pub use crate::advanced::convex::ConvexSplitStrategy;
 use crate::float::delaunay::Delaunay;
+pub use crate::geom::convex_mesh::{ConvexMesh, SharedEdge};
 use alloc::vec::Vec;
 use i_overlay::i_float::float::compatible::FloatPointCompatible;
 use i_overlay::i_float::int::number::int::IntNumber;
@@ -30,5 +31,11 @@ impl<P: FloatPointCompatible, I: IntNumber> Delaunay<P, I> {
         self.delaunay
             .to_convex_polygons_with_max_vertices(max_vertices, strategy)
             .to_float(&self.adapter)
+    }
+
+    #[inline]
+    pub fn to_convex_mesh(&self) -> ConvexMesh<P> {
+        self.delaunay
+            .convex_mesh_with(|point| self.adapter.int_to_float(&point))
     }
 }

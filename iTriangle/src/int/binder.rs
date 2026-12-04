@@ -46,7 +46,7 @@ impl<I: IntNumber + Expiration> SteinerInference<I> for [IntShape<I>] {
         }
 
         let mut points = points.to_vec();
-        points.sort_unstable_by_key(|p| p.x);
+        points.sort_unstable();
         points.dedup();
 
         let x_min = points[0].x;
@@ -293,9 +293,11 @@ mod tests {
     #[test]
     fn test_6() {
         let shapes = [vec![path(&[[-5, 0], [0, -5], [5, 0], [0, 5]])]];
-        let groups = shapes.group_by_shapes(&[IntPoint::new(0, 0), IntPoint::new(0, 0)]);
+        let a = IntPoint::new(1, -1);
+        let b = IntPoint::new(1, 1);
+        let groups = shapes.group_by_shapes(&[a, b, a]);
 
-        assert_eq!(groups[0].len(), 1);
+        assert_eq!(groups[0], [a, b]);
     }
 
     #[test]

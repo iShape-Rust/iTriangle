@@ -16,7 +16,7 @@ use i_tree::Expiration;
 /// - Outer contours must be in **counter-clockwise** order
 /// - Holes must be in **clockwise** order
 /// - Shapes must not have self-intersections
-/// - Steiner points must be **strictly inside** the shape
+/// - Steiner points must be **unique** and lie **strictly inside** the shape
 ///
 /// # Implemented For
 /// - [`IntContour`]

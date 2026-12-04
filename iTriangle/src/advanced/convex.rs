@@ -9,7 +9,6 @@ use i_overlay::i_float::int::number::wide_int::WideIntNumber;
 use i_overlay::i_float::int::point::IntPoint;
 use i_overlay::i_float::triangle::Triangle;
 use i_overlay::i_shape::int::shape::IntContour;
-use i_overlay::i_shape::int::simple::Simplify;
 
 /// Strategy for splitting convex regions that exceed the vertex limit.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -30,28 +29,28 @@ pub enum ConvexSplitStrategy {
 }
 
 #[derive(Debug, Clone, Copy)]
-struct Node<I: IntNumber> {
-    next: usize,
-    index: usize,
-    prev: usize,
-    point: IntPoint<I>,
+pub(super) struct Node<I: IntNumber> {
+    pub(super) next: usize,
+    pub(super) index: usize,
+    pub(super) prev: usize,
+    pub(super) point: IntPoint<I>,
 }
 
 #[derive(Debug, Clone, Copy)]
-struct Edge {
-    triangle_index: usize,
-    neighbor: usize,
-    a: usize,
-    b: usize,
+pub(super) struct Edge {
+    pub(super) triangle_index: usize,
+    pub(super) neighbor: usize,
+    pub(super) a: usize,
+    pub(super) b: usize,
 }
 
-struct ConvexPolygonBuilder<I: IntNumber> {
-    nodes: Vec<Node<I>>,
-    edges: Vec<Edge>,
+pub(super) struct ConvexPolygonBuilder<I: IntNumber> {
+    pub(super) nodes: Vec<Node<I>>,
+    pub(super) edges: Vec<Edge>,
 }
 
 impl<I: IntNumber> ConvexPolygonBuilder<I> {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         Self {
             nodes: Vec::with_capacity(16),
             edges: Vec::with_capacity(16),
@@ -64,16 +63,18 @@ impl<I: IntNumber> ConvexPolygonBuilder<I> {
 
         let mut node = self.nodes[count - 1];
         for _ in 0..count {
-            contour.push(node.point);
-            node = self.nodes[node.next];
+            let prev = self.nodes[node.prev].point;
+            let next = self.nodes[node.next];
+            if Triangle::is_not_line(prev, node.point, next.point) {
+                contour.push(node.point);
+            }
+            node = next;
         }
-
-        contour.simplify_contour();
 
         contour
     }
 
-    fn start(&mut self, triangle_index: usize, triangle: &IntTriangle<I>) {
+    pub(super) fn start(&mut self, triangle_index: usize, triangle: &IntTriangle<I>) {
         self.nodes.clear();
         self.edges.clear();
 
@@ -132,7 +133,7 @@ impl<I: IntNumber> ConvexPolygonBuilder<I> {
         }
     }
 
-    fn add(&mut self, edge: Edge, triangle: &IntTriangle<I>) -> bool {
+    pub(super) fn add(&mut self, edge: Edge, triangle: &IntTriangle<I>) -> bool {
         let v_index = triangle.opposite(edge.triangle_index);
         let v = triangle.vertices[v_index];
 
@@ -264,14 +265,13 @@ impl<I: IntNumber> IntDelaunay<I> {
 
         let mut builder = ConvexPolygonBuilder::new();
 
-        for i in 0..n {
-            if visited[i] {
+        for (index, triangle) in self.triangles.iter().enumerate() {
+            if visited[index] {
                 continue;
             }
 
-            let first = &self.triangles[i];
-            builder.start(i, first);
-            visited[i] = true;
+            builder.start(index, triangle);
+            visited[index] = true;
 
             while let Some(edge) = builder.edges.pop() {
                 if visited[edge.neighbor] {

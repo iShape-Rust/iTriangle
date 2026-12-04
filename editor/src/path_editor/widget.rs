@@ -3,19 +3,21 @@ use i_triangle::i_overlay::i_shape::int::path::IntPath;
 use crate::compat::convert::Convert;
 use crate::geom::camera::Camera;
 use crate::mesh::path_builder::PathBuilder;
+use crate::mesh::solid_mesh;
 use crate::path_editor::color::PathEditorColorSchema;
 use crate::path_editor::state::{ActivePoint, MeshCache, PathEditorState, SelectState};
-use iced::advanced::graphics::Mesh;
+use iced::advanced::graphics::mesh::{Indexed, SolidVertex2D};
 use iced::advanced::widget::tree::State;
 use iced::advanced::widget::{Tree, tree};
-use iced::advanced::{Clipboard, Layout, Shell, Widget, layout, renderer};
+use iced::advanced::{Layout, Shell, Widget, layout, renderer};
+use iced::theme::{Base, Mode};
 use iced::{
-    Color, Element, Event, Length, Point, Rectangle, Renderer, Size, Theme, Vector, event, mouse,
+    Color, Element, Event, Length, Point, Rectangle, Renderer, Size, Theme, mouse,
 };
 
 pub(crate) struct PathEditorWidget<'a, Message> {
     pub(super) id: usize,
-    pub(super) path: &'a IntPath,
+    pub(super) path: &'a IntPath<i32>,
     pub(super) camera: Camera,
     pub(super) schema: PathEditorColorSchema,
     pub(super) mesh_radius: f32,
@@ -34,7 +36,7 @@ pub(crate) struct PathEditorUpdateEvent {
 impl<'a, Message> PathEditorWidget<'a, Message> {
     pub(crate) fn new(
         id: usize,
-        path: &'a IntPath,
+        path: &'a IntPath<i32>,
         camera: Camera,
         on_update: impl Fn(PathEditorUpdateEvent) -> Message + 'a,
     ) -> Self {
@@ -45,7 +47,7 @@ impl<'a, Message> PathEditorWidget<'a, Message> {
             mesh_radius: 4.0,
             hover_radius: 12.0,
             split_factor: 5,
-            schema: PathEditorColorSchema::with_theme(Theme::default()),
+            schema: PathEditorColorSchema::with_theme(Theme::default(Mode::None)),
             on_update: Box::new(on_update),
         }
     }
@@ -73,7 +75,7 @@ impl<Message> Widget<Message, Theme, Renderer> for PathEditorWidget<'_, Message>
     }
 
     fn layout(
-        &self,
+        &mut self,
         tree: &mut Tree,
         _renderer: &Renderer,
         limits: &layout::Limits,
@@ -95,7 +97,6 @@ impl<Message> Widget<Message, Theme, Renderer> for PathEditorWidget<'_, Message>
         layout: Layout<'_>,
         cursor: mouse::Cursor,
         _renderer: &Renderer,
-        _clipboard: &mut dyn Clipboard,
         shell: &mut Shell<'_, Message>,
         _viewport: &Rectangle,
     ) {
@@ -156,17 +157,15 @@ impl<Message> Widget<Message, Theme, Renderer> for PathEditorWidget<'_, Message>
             return;
         };
 
-        use iced::advanced::Renderer as _;
         use iced::advanced::graphics::mesh::Renderer as _;
 
-        let offset = layout.position();
-        let offset_vec = Vector::new(offset.x, offset.y);
-        let radius_offset = offset - Point::new(self.mesh_radius, self.mesh_radius);
+        let bounds = layout.bounds();
+        let radius_offset = bounds.position() - Point::new(self.mesh_radius, self.mesh_radius);
 
-        let mut contour_builder = PathBuilder::new(self.camera, offset_vec.convert());
-        contour_builder.add_paths(&self.path, true, 4.0);
-        if let Some(mesh) = contour_builder.into_mesh(Color ::from_rgba(1.0, 1.0, 1.0, 0.2)) {
-            renderer.with_translation(Vector::new(0.0, 0.0), |renderer| renderer.draw_mesh(mesh));
+        let mut contour_builder = PathBuilder::new(self.camera);
+        contour_builder.add_paths(self.path, true, 4.0);
+        if let Some(mesh) = contour_builder.into_mesh(Color::from_rgba(1.0, 1.0, 1.0, 0.2), bounds) {
+            renderer.draw_mesh(mesh);
         }
 
         for (index, point) in self.path.iter().enumerate() {
@@ -176,20 +175,20 @@ impl<Message> Widget<Message, Theme, Renderer> for PathEditorWidget<'_, Message>
                 let mesh = if active.index == index {
                     mesh_cache.active_point(active)
                 } else {
-                    mesh_cache.point.clone()
+                    &mesh_cache.point
                 };
 
-                renderer.with_translation(main_screen, |renderer| renderer.draw_mesh(mesh));
+                renderer.draw_mesh(solid_mesh(mesh.clone(), main_screen, bounds));
             }
         }
     }
 }
 
 impl MeshCache {
-    fn active_point(&self, point: &ActivePoint) -> Mesh {
+    fn active_point(&self, point: &ActivePoint) -> &Indexed<SolidVertex2D> {
         match point.select_state {
-            SelectState::Hover => self.hover.clone(),
-            SelectState::Drag(_) => self.hover.clone(),
+            SelectState::Hover => &self.hover,
+            SelectState::Drag(_) => &self.hover,
         }
     }
 }

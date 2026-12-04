@@ -20,9 +20,7 @@ fn main() -> iced::Result {
 #[cfg(not(target_arch = "wasm32"))]
 fn run_desktop() -> iced::Result {
     let app_initializer = move || {
-        let app = EditorApp::new(AppResource::with_paths(
-            "./tests/triangle",
-        ));
+        let app = EditorApp::new(AppResource::desktop());
         (app, iced::Task::none())
     };
 
