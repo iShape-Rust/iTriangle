@@ -16,5 +16,5 @@ log = "0.4.22"
 console_log = "^1.0.0"
 console_error_panic_hook = "^0"
 
-i_mesh = "=0.6.0"
+i_mesh = "^0.6.0"
 i_triangle = { path = "../iTriangle", default-features = true, features = ["serde"] }

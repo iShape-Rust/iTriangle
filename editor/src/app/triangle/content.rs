@@ -205,6 +205,10 @@ impl TriangleState {
             ModeOption::Convex => {
                 self.workspace.polygons = shapes.triangulate().into_delaunay().to_convex_polygons();
             }
+            ModeOption::ConvexMesh => {
+                self.workspace.convex_mesh =
+                    Some(shapes.triangulate().into_delaunay().to_convex_mesh());
+            }
             ModeOption::Tessellation => {
                 // let max_edge = self.radius as u32;
                 let max_area = self.max_area as u64;
