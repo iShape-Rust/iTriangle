@@ -44,7 +44,7 @@ iTriangle provides reliable, deterministic 2D polygon triangulation for complex 
 - **Adaptive Tessellation** - Refine Delaunay triangles using circumcenters for better shape quality.
 - **Uniform Delaunay Triangulation** - Generate boundary-conforming meshes with a predictable target edge length.
 - **Mesh Relaxation** - Improve mesh quality by moving interior vertices toward their centroid-net cell centroids.
-- **Convex Decomposition** - Convert triangulation into convex polygons.
+- **Convex Decomposition** - Convert triangulation into convex polygons or convex polygon mesh.
 - **Minkowski Sum and Difference** - Prepare and reuse filled polygon regions, including holes and disconnected components.
 - **Centroidal Polygon Net**: Build per-vertex dual polygons using triangle centers and edge midpoints.
 - **Steiner Points**: Add custom inner points to influence triangulation.
@@ -177,6 +177,13 @@ println!("indices: {:?}", delaunay_triangulation.indices);
 let convex_polygons = shape.triangulate().into_delaunay().to_convex_polygons();
 
 println!("convex polygons: {:?}", convex_polygons);
+
+let convex_mesh = shape.triangulate().into_delaunay().to_convex_mesh();
+
+for face in 0..convex_mesh.len() {
+    let neighbors: Vec<_> = convex_mesh.neighbors(face).collect();
+    println!("face {face}: {:?}, neighbors: {neighbors:?}", convex_mesh.contour(face));
+}
 
 // Limit each convex polygon to at most 6 vertices (limits below 3 are treated as 3).
 // EarClipping (default) and Fan use existing vertices; Centroid adds the area centroid.
