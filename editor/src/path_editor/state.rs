@@ -1,20 +1,19 @@
 use i_triangle::i_overlay::i_float::int::point::IntPoint;
 use i_triangle::i_overlay::i_shape::int::path::IntPath;
 use iced::advanced::graphics::color::pack;
-use iced::{Rectangle, Transformation, Vector};
+use iced::Vector;
 use crate::path_editor::color::PathEditorColorSchema;
 use crate::path_editor::widget::{PathEditorUpdateEvent, PathEditorWidget};
 use crate::geom::camera::Camera;
 use crate::geom::vector::VectorExt;
-use iced::advanced::graphics::Mesh;
 use iced::advanced::graphics::mesh::{Indexed, SolidVertex2D};
 
 #[derive(Clone)]
 pub(super) struct MeshCache {
     radius: f32,
-    pub(super) point: Mesh,
-    pub(super) drag: Mesh,
-    pub(super) hover: Mesh,
+    pub(super) point: Indexed<SolidVertex2D>,
+    pub(super) drag: Indexed<SolidVertex2D>,
+    pub(super) hover: Indexed<SolidVertex2D>,
 }
 
 #[derive(Clone, Copy)]
@@ -54,6 +53,7 @@ impl PathEditorState {
         }
 
         let sr = 1.2 * r;
+        let hover_offset = r - sr;
 
         let mut main_vertices = Vec::with_capacity(4);
         let mut hover_vertices = Vec::with_capacity(4);
@@ -81,19 +81,19 @@ impl PathEditorState {
         });
 
         hover_vertices.push(SolidVertex2D {
-            position: [0.0, sr],
+            position: [hover_offset, r],
             color: hover_pack,
         });
         hover_vertices.push(SolidVertex2D {
-            position: [r, 2.0 * sr],
+            position: [r + hover_offset, r + sr],
             color: hover_pack,
         });
         hover_vertices.push(SolidVertex2D {
-            position: [2.0 * sr, sr],
+            position: [r + sr, r],
             color: hover_pack,
         });
         hover_vertices.push(SolidVertex2D {
-            position: [sr, 0.0],
+            position: [r, hover_offset],
             color: hover_pack,
         });
 
@@ -124,29 +124,17 @@ impl PathEditorState {
 
         self.mesh_cache = Some(MeshCache {
             radius: r,
-            point: Mesh::Solid {
-                buffers: Indexed {
-                    vertices: main_vertices,
-                    indices: indices.clone(),
-                },
-                transformation: Transformation::IDENTITY,
-                clip_bounds: Rectangle::INFINITE,
+            point: Indexed {
+                vertices: main_vertices,
+                indices: indices.clone(),
             },
-            hover: Mesh::Solid {
-                buffers: Indexed {
-                    vertices: hover_vertices,
-                    indices: indices.clone(),
-                },
-                transformation: Transformation::translate(r - sr, r - sr),
-                clip_bounds: Rectangle::INFINITE,
+            hover: Indexed {
+                vertices: hover_vertices,
+                indices: indices.clone(),
             },
-            drag: Mesh::Solid {
-                buffers: Indexed {
-                    vertices: drag_vertices,
-                    indices,
-                },
-                transformation: Transformation::IDENTITY,
-                clip_bounds: Rectangle::INFINITE,
+            drag: Indexed {
+                vertices: drag_vertices,
+                indices,
             },
         });
     }
@@ -217,11 +205,11 @@ impl PathEditorState {
         point_index: usize,
         drag: &DragData,
         camera: Camera,
-        path: &IntPath,
+        path: &IntPath<i32>,
         cursor: Vector<f32>,
     ) -> Option<PathEditorUpdateEvent> {
         let translate = cursor - drag.start_cursor;
-        let world_dist = camera.view_distance_to_world(translate).round();
+        let world_dist = camera.view_distance_to_world(translate).round_to_int_point();
         let world_point = world_dist + drag.start_world;
         if world_point != path[point_index] {
             return Some(PathEditorUpdateEvent {
@@ -234,7 +222,7 @@ impl PathEditorState {
         None
     }
 
-    fn mouse_hover(&mut self, camera: Camera, radius: f32, path: &IntPath, cursor: Vector<f32>) {
+    fn mouse_hover(&mut self, camera: Camera, radius: f32, path: &IntPath<i32>, cursor: Vector<f32>) {
         let closet_point = if let Some(close_point) = Self::find_closest_point(camera, radius, &path, cursor) {
             close_point
         } else {
@@ -253,7 +241,7 @@ impl PathEditorState {
         dx * dx + dy * dy
     }
 
-    fn find_closest_point(camera: Camera, radius: f32, path: &IntPath, cursor: Vector<f32>) -> Option<ClosestPoint> {
+    fn find_closest_point(camera: Camera, radius: f32, path: &IntPath<i32>, cursor: Vector<f32>) -> Option<ClosestPoint> {
         let mut min_ds = radius.powi(2);
         let mut closest_point = ClosestPoint {
             index: usize::MAX,

@@ -16,9 +16,9 @@ use crate::path_editor::widget::{PathEditorUpdateEvent, PathEditorWidget};
 
 pub(crate) struct WorkspaceState {
     pub(crate) camera: Camera,
-    pub(crate) paths: Vec<IntPath>,
-    pub(crate) triangulations: Vec<IntTriangulation<usize>>,
-    pub(crate) polygons: Vec<IntContour>,
+    pub(crate) paths: Vec<IntPath<i32>>,
+    pub(crate) triangulations: Vec<IntTriangulation<i32, usize>>,
+    pub(crate) polygons: Vec<IntContour<i32>>,
 }
 
 impl EditorApp {

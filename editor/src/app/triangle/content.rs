@@ -41,7 +41,7 @@ pub(crate) enum TriangleMessage {
 impl EditorApp {
     fn triangle_sidebar(&self) -> Column<AppMessage> {
         let count = self.app_resource.triangle.count;
-        let mut column = Column::new().push(Space::new(Length::Fill, Length::Fixed(2.0)));
+        let mut column = Column::new().push(Space::new().width(Length::Fill).height(2));
         for index in 0..count {
             let is_selected = self.state.triangle.test == index;
 
@@ -211,10 +211,12 @@ impl TriangleState {
 
                 self.workspace.triangulations = shapes
                     .iter()
-                    .map(|s| shapes.triangulate()
-                        .into_delaunay()
-                        .refine_with_circumcenters(max_area)
-                        .into_triangulation())
+                    .map(|shape| {
+                        shape.triangulate()
+                            .into_delaunay()
+                            .refine_with_circumcenters(max_area)
+                            .into_triangulation()
+                    })
                     .collect();
             }
             ModeOption::CentroidNet => {
@@ -244,7 +246,7 @@ impl TriangleState {
 }
 
 impl Camera {
-    fn with_size_and_curves(size: Size, paths: &Vec<IntPath>) -> Self {
+    fn with_size_and_curves(size: Size, paths: &[IntPath<i32>]) -> Self {
         let rect = if paths.is_empty() {
             IntRect::new(-10_000, 10_000, -10_000, 10_000)
         } else {

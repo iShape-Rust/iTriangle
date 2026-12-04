@@ -6,9 +6,12 @@ pub struct AppResource {
 
 impl AppResource {
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn with_paths(triangle: &str) -> Self {
+    pub fn desktop() -> Self {
         Self {
-            triangle: TriangleResource::with_path(triangle),
+            triangle: TriangleResource::with_path(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/tests/triangle"
+            )),
         }
     }
 

@@ -1,107 +1,71 @@
 use i_mesh::path::butt::ButtStrokeBuilder;
 use i_mesh::path::style::StrokeStyle;
 use i_triangle::float::builder::TriangulationBuilder;
-use i_triangle::float::triangulation::Triangulation;
 use i_triangle::i_overlay::i_float::float::point::FloatPoint;
-use i_triangle::i_overlay::i_float::int::point::IntPoint;
 use i_triangle::i_overlay::i_shape::int::path::{IntPath, IntPaths};
 use iced::advanced::layout::{self, Layout};
-use iced::advanced::{Clipboard, renderer, Shell};
+use iced::advanced::renderer;
 use iced::advanced::widget::{Tree, Widget};
-use iced::{Event, event, mouse, Color, Vector, Transformation};
+use iced::{mouse, Color, Vector};
 use iced::{Element, Length, Rectangle, Renderer, Size, Theme};
 use iced::advanced::graphics::color::pack;
-use iced::advanced::graphics::Mesh;
 use iced::advanced::graphics::mesh::{Indexed, SolidVertex2D};
 use crate::geom::camera::Camera;
-use crate::geom::vector::VectorExt;
+use crate::mesh::path_builder::append_stroke;
+use crate::mesh::solid_mesh;
 
 pub(crate) struct PathWidget {
-    stroke: Option<Mesh>,
+    stroke: Option<Indexed<SolidVertex2D>>,
 }
 
 impl PathWidget {
-    pub(crate) fn with_paths(paths: &IntPaths, camera: Camera, stroke_color: Color, stroke_width: f32, arrows: bool) -> Self {
-        let offset = Self::offset_for_paths(paths, camera);
-        let stroke = Self::stroke_mesh_for_paths(paths, camera, offset, stroke_color, stroke_width, arrows);
+    pub(crate) fn with_paths(paths: &IntPaths<i32>, camera: Camera, stroke_color: Color, stroke_width: f32, arrows: bool) -> Self {
         Self {
-            stroke,
+            stroke: Self::stroke_for_paths(paths, camera, stroke_color, stroke_width, arrows),
         }
     }
 
-    fn stroke_mesh_for_paths(paths: &IntPaths, camera: Camera, offset: Vector<f32>, color: Color, width: f32, arrows: bool) -> Option<Mesh> {
-        if paths.is_empty() {
-            return None;
-        }
-
+    fn stroke_for_paths(
+        paths: &IntPaths<i32>,
+        camera: Camera,
+        color: Color,
+        width: f32,
+        arrows: bool,
+    ) -> Option<Indexed<SolidVertex2D>> {
         let mut builder = TriangulationBuilder::default();
 
         for path in paths.iter() {
             Self::append_path(&mut builder, camera, path, width, arrows);
         }
 
-        let s = if arrows {
-            2.5 * width
-        } else {
-            0.5 * width
-        };
-
-        let offset = Vector::new(offset.x - s, offset.y - s);
-
         let triangulation = builder.build();
-
-        Self::stroke_mesh_for_triangulation(triangulation, offset, color)
-    }
-
-    fn stroke_mesh_for_triangulation(triangulation: Triangulation<FloatPoint<f32>, usize>, offset: Vector<f32>, color: Color) -> Option<Mesh> {
         if triangulation.indices.is_empty() {
             return None;
         }
         let color_pack = pack(color);
         let vertices = triangulation.points.iter().map(|&p| {
-            SolidVertex2D { position: [p.x - offset.x, p.y - offset.y], color: color_pack }
+            SolidVertex2D { position: [p.x, p.y], color: color_pack }
         }).collect();
 
         let indices = triangulation.indices.iter().map(|&i| i as u32).collect();
 
-        Some(Mesh::Solid {
-            buffers: Indexed { vertices, indices },
-            transformation: Transformation::translate(offset.x, offset.y),
-            clip_bounds: Rectangle::INFINITE,
-        })
+        Some(Indexed { vertices, indices })
     }
 
-    fn offset_for_paths(paths: &IntPaths, camera: Camera) -> Vector<f32> {
-        if paths.is_empty() {
-            return Vector::new(0.0, 0.0);
-        }
-
-        let mut min_x = i32::MAX;
-        let mut max_y = i32::MIN;
-
-        for p in paths.iter().flatten() {
-            min_x = min_x.min(p.x);
-            max_y = max_y.max(p.y);
-        }
-
-        camera.int_world_to_view(IntPoint::new(min_x, max_y))
-    }
-
-    fn append_path(builder: &mut TriangulationBuilder<FloatPoint<f32>, usize>, camera: Camera, path: &IntPath, width: f32, arrows: bool) {
+    fn append_path(builder: &mut TriangulationBuilder<FloatPoint<f32>, usize>, camera: Camera, path: &IntPath<i32>, width: f32, arrows: bool) {
         let stroke_builder = ButtStrokeBuilder::new(StrokeStyle::with_width(width));
         let screen_path: Vec<FloatPoint<f32>> = path.iter().map(|&p| {
             let v = camera.int_world_to_view(p);
             FloatPoint::new(v.x, v.y)
         }).collect();
 
-        let sub_triangulation = stroke_builder
-            .build_closed_path_mesh::<FloatPoint<f32>, usize>(&screen_path);
-        builder.append(sub_triangulation);
+        let stroke = stroke_builder.build_closed_path_mesh(&screen_path);
+        append_stroke(builder, stroke);
 
         let r2 = 2.0 * width;
         let r4 = 4.0 * width;
 
-        if arrows {
+        if arrows && !screen_path.is_empty() {
             let mut a = screen_path[0];
             for &b in screen_path.iter().skip(1) {
                 let m = (a + b) * 0.5;
@@ -112,8 +76,8 @@ impl PathWidget {
                 let v0 = m0 + t0;
                 let v1 = m0 + t1;
 
-                let arrow_triangulation = stroke_builder.build_closed_path_mesh(&[v0, m, v1]);
-                builder.append(arrow_triangulation);
+                let arrow = stroke_builder.build_closed_path_mesh(&[v0, m, v1]);
+                append_stroke(builder, arrow);
 
                 a = b;
             }
@@ -130,7 +94,7 @@ impl<Message> Widget<Message, Theme, Renderer> for PathWidget {
     }
 
     fn layout(
-        &self,
+        &mut self,
         _tree: &mut Tree,
         _renderer: &Renderer,
         limits: &layout::Limits,
@@ -149,13 +113,10 @@ impl<Message> Widget<Message, Theme, Renderer> for PathWidget {
         _viewport: &Rectangle,
     ) {
         use iced::advanced::graphics::mesh::Renderer as _;
-        use iced::advanced::Renderer as _;
 
-        let offset = Vector::point(layout.position());
-        if let Some(mesh) = &self.stroke {
-            renderer.with_translation(offset, |renderer| {
-                renderer.draw_mesh(mesh.clone())
-            });
+        let bounds = layout.bounds();
+        if let Some(stroke) = &self.stroke {
+            renderer.draw_mesh(solid_mesh(stroke.clone(), Vector::new(bounds.x, bounds.y), bounds));
         }
     }
 }

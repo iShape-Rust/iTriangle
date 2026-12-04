@@ -1,12 +1,8 @@
 use iced::Subscription;
-use iced::keyboard::Key::Named as NamedBox;
-use iced::event::{self, Event as MainEvent};
-use iced::widget::{Space, vertical_rule};
 use iced::{Alignment, Element, Length};
-use iced::advanced::graphics::futures::keyboard;
-use iced::keyboard::{Event as KeyboardEvent, Key};
+use iced::keyboard::{self, Event as KeyboardEvent, Key};
 use iced::keyboard::key::Named;
-use iced::widget::{Button, Column, Container, Row, Text};
+use iced::widget::{Button, Column, Container, Row, Space, Text, rule};
 use crate::app::triangle::content::TriangleMessage;
 use crate::app::triangle::content::TriangleState;
 
@@ -51,7 +47,6 @@ pub(crate) enum MainMessage {
 pub(crate) enum AppMessage {
     Main(MainMessage),
     Triangle(TriangleMessage),
-    EventOccurred(MainEvent),
 }
 
 impl EditorApp {
@@ -72,21 +67,20 @@ impl EditorApp {
         match message {
             AppMessage::Main(msg) => self.update_main(msg),
             AppMessage::Triangle(msg) => self.triangle_update(msg),
-            _ => {}
         }
     }
 
     pub fn subscription(&self) -> Subscription<AppMessage> {
-        keyboard::on_key_press(|key, _mods| {
-            match key.as_ref() {
-                Key::Named(Named::ArrowDown) => {
-                    Some(AppMessage::Main(MainMessage::NextTest))
-                }
-                Key::Named(Named::ArrowUp) => {
-                    Some(AppMessage::Main(MainMessage::PrevTest))
-                }
-                _ => None,
-            }
+        keyboard::listen().filter_map(|event| match event {
+            KeyboardEvent::KeyPressed {
+                key: Key::Named(Named::ArrowDown),
+                ..
+            } => Some(AppMessage::Main(MainMessage::NextTest)),
+            KeyboardEvent::KeyPressed {
+                key: Key::Named(Named::ArrowUp),
+                ..
+            } => Some(AppMessage::Main(MainMessage::PrevTest)),
+            _ => None,
         })
     }
 
@@ -114,7 +108,7 @@ impl EditorApp {
             MainAction::Intersect => {
                 content
                     .push(
-                        vertical_rule(1).style(style_separator)
+                        rule::vertical(1).style(style_separator)
                     )
                     .push(self.triangle_content())
             }
@@ -125,7 +119,7 @@ impl EditorApp {
 
     fn main_navigation(&self) -> Column<AppMessage> {
         self.main_actions.iter().fold(
-            Column::new().push(Space::new(Length::Fill, Length::Fixed(2.0))),
+            Column::new().push(Space::new().width(Length::Fill).height(2)),
             |column, item| {
                 let is_selected = self.state.selected_action.eq(item);
                 column.push(

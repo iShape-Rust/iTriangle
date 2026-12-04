@@ -1,14 +1,14 @@
 use crate::geom::camera::Camera;
+use crate::mesh::solid_mesh;
 use crate::sheet::state::SheetState;
-use iced::{Color, Point, Transformation};
+use iced::{Color, Point};
 use iced::advanced::widget::tree;
 use iced::advanced::layout::{self, Layout};
-use iced::advanced::{Clipboard, renderer, Shell};
+use iced::advanced::{renderer, Shell};
 use iced::advanced::widget::{Tree, Widget};
-use iced::{Event, event, mouse};
+use iced::{Event, mouse};
 use iced::{Element, Length, Rectangle, Renderer, Size, Theme, Vector};
 use iced::advanced::graphics::color::pack;
-use iced::advanced::graphics::Mesh;
 use iced::advanced::graphics::mesh::{SolidVertex2D, Indexed};
 
 pub(crate) struct SheetWidget<'a, Message> {
@@ -42,7 +42,7 @@ impl<'a, Message: 'a> SheetWidget<'a, Message> {
         w > 0.01 || h > 0.01
     }
 
-    fn line_mesh(&self, min_x: f32, min_y: f32, max_x: f32, max_y: f32, opacity: f32) -> Mesh {
+    fn line_mesh(&self, min_x: f32, min_y: f32, max_x: f32, max_y: f32, opacity: f32) -> Indexed<SolidVertex2D> {
         let color_pack = pack(self.grid_color.scale_alpha(opacity));
         let mut vertices = Vec::with_capacity(4);
         let mut indices = Vec::with_capacity(6);
@@ -60,11 +60,7 @@ impl<'a, Message: 'a> SheetWidget<'a, Message> {
         indices.push(2);
         indices.push(3);
 
-        Mesh::Solid {
-            buffers: Indexed { vertices, indices },
-            transformation: Transformation::IDENTITY,
-            clip_bounds: Rectangle::INFINITE,
-        }
+        Indexed { vertices, indices }
     }
 }
 
@@ -85,7 +81,7 @@ impl<Message> Widget<Message, Theme, Renderer> for SheetWidget<'_, Message> {
     }
 
     fn layout(
-        &self,
+        &mut self,
         _tree: &mut Tree,
         _renderer: &Renderer,
         limits: &layout::Limits,
@@ -100,7 +96,6 @@ impl<Message> Widget<Message, Theme, Renderer> for SheetWidget<'_, Message> {
         layout: Layout<'_>,
         cursor: mouse::Cursor,
         _renderer: &Renderer,
-        _clipboard: &mut dyn Clipboard,
         shell: &mut Shell<'_, Message>,
         _viewport: &Rectangle,
     ) {
@@ -206,7 +201,6 @@ impl<Message> Widget<Message, Theme, Renderer> for SheetWidget<'_, Message> {
         let hz_mesh = self.line_mesh(view_min.x, -r, view_max.x, r, s);
 
         use iced::advanced::graphics::mesh::Renderer as _;
-        use iced::advanced::Renderer as _;
 
         let round_view_min = self.camera.world_to_view(Vector::new(round_world_min_x, round_world_min_y));
         let round_view_max = self.camera.world_to_view(Vector::new(round_world_max_x, round_world_max_y));
@@ -216,13 +210,13 @@ impl<Message> Widget<Message, Theme, Renderer> for SheetWidget<'_, Message> {
 
         let mut position = Vector::new(round_view_min.x + rect.x, view_min.y + rect.y);
         for _ in 0..=nx {
-            renderer.with_translation(position, |renderer| renderer.draw_mesh(vr_mesh.clone()));
+            renderer.draw_mesh(solid_mesh(vr_mesh.clone(), position, rect));
             position.x += dx;
         }
 
         let mut position = Vector::new(view_min.x + rect.x, round_view_min.y + rect.y);
         for _ in 0..=ny {
-            renderer.with_translation(position, |renderer| renderer.draw_mesh(hz_mesh.clone()));
+            renderer.draw_mesh(solid_mesh(hz_mesh.clone(), position, rect));
             position.y += dy;
         }
     }

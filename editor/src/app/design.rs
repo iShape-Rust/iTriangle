@@ -2,6 +2,7 @@ use iced::widget::button;
 use iced::widget::container;
 use iced::widget::rule;
 use iced::widget::text;
+use iced::theme::{Base, Mode};
 use iced::{Background, border, Color, Padding, Theme};
 
 
@@ -19,7 +20,7 @@ impl Design {
     }
 
     pub(crate) fn negative_color() -> Color {
-        if iced::Theme::default().extended_palette().is_dark {
+        if Theme::default(Mode::None).palette().is_dark {
             Color::from_rgb8(224, 224, 224)
         } else {
             Color::from_rgb8(32, 32, 32)
@@ -53,7 +54,7 @@ impl Design {
 // Sidebar
 
 pub(super) fn style_sidebar_button(theme: &Theme, status: button::Status) -> button::Style {
-    let palette = theme.extended_palette();
+    let palette = theme.palette();
     let base = button::Style {
         background: Some(Background::Color(palette.primary.strong.color)),
         text_color: palette.primary.strong.text,
@@ -75,7 +76,7 @@ pub(super) fn style_sidebar_button(theme: &Theme, status: button::Status) -> but
 }
 
 pub(super) fn style_sidebar_button_selected(theme: &Theme, status: button::Status) -> button::Style {
-    let palette = theme.extended_palette();
+    let palette = theme.palette();
     let base = button::Style {
         background: Some(Background::Color(palette.primary.strong.color)),
         text_color: palette.primary.strong.text,
@@ -99,23 +100,23 @@ pub(super) fn style_sidebar_button_selected(theme: &Theme, status: button::Statu
 pub(super) fn style_sidebar_text(theme: &Theme) -> text::Style {
     let palette = theme.palette();
     text::Style {
-        color: Some(palette.text.scale_alpha(0.7))
+        color: Some(palette.background.base.text.scale_alpha(0.7))
     }
 }
 
 pub(super) fn style_sidebar_text_selected(theme: &Theme) -> text::Style {
     let palette = theme.palette();
     text::Style {
-        color: Some(palette.text)
+        color: Some(palette.background.base.text)
     }
 }
 
 pub(super) fn style_sidebar_background(theme: &Theme) -> container::Style {
-    container::Style::default().background(theme.extended_palette().background.weak.color.scale_alpha(0.1))
+    container::Style::default().background(theme.palette().background.weak.color.scale_alpha(0.1))
 }
 
 pub(super) fn style_separator(theme: &Theme) -> rule::Style {
-    let color = if theme.extended_palette().is_dark {
+    let color = if theme.palette().is_dark {
         Color::from_rgba(0.0, 0.0, 0.0, 0.8)
     } else {
         Color::from_rgba(1.0, 1.0, 1.0, 0.8)
@@ -123,14 +124,14 @@ pub(super) fn style_separator(theme: &Theme) -> rule::Style {
 
     rule::Style {
         color,
-        width: 1,
         radius: border::Radius::new(0),
         fill_mode: rule::FillMode::Padded(0),
+        snap: true,
     }
 }
 
 pub(super) fn style_sheet_background(theme: &Theme) -> container::Style {
-    if theme.extended_palette().is_dark {
+    if theme.palette().is_dark {
         container::Style::default().background(Color::BLACK.scale_alpha(0.4))
     } else {
         container::Style::default().background(Color::WHITE.scale_alpha(0.4))

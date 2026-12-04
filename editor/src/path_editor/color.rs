@@ -10,7 +10,7 @@ pub(crate) struct PathEditorColorSchema {
 impl PathEditorColorSchema {
 
     pub(crate) fn with_theme(theme: Theme) -> Self {
-        let palette = theme.extended_palette();
+        let palette = theme.palette();
 
         if palette.is_dark {
             Self {

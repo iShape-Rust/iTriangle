@@ -1,27 +1,26 @@
 use i_triangle::int::triangulation::IntTriangulation;
-use crate::compat::convert::Convert;
 use crate::geom::camera::Camera;
 use crate::mesh::path_builder::PathBuilder;
 use iced::advanced::widget::Tree;
 use iced::advanced::{Layout, Widget, layout, renderer};
-use iced::{Element, Length, Rectangle, Renderer, Size, Theme, Vector, mouse};
+use iced::{Element, Length, Rectangle, Renderer, Size, Theme, mouse};
 use crate::mesh_viewer::color::MeshViewerColorSchema;
 
 pub(crate) struct MeshViewerWidget<'a> {
-    pub(super) triangulation: &'a IntTriangulation<usize>,
+    pub(super) triangulation: &'a IntTriangulation<i32, usize>,
     pub(super) camera: Camera,
     pub(super) schema: MeshViewerColorSchema,
 }
 
 impl<'a> MeshViewerWidget<'a> {
     pub(crate) fn new(
-        triangulation: &'a IntTriangulation<usize>,
+        triangulation: &'a IntTriangulation<i32, usize>,
         camera: Camera,
     ) -> Self {
         Self {
             triangulation,
             camera,
-            schema: MeshViewerColorSchema::with_theme(Theme::default())
+            schema: MeshViewerColorSchema::default(),
         }
     }
 }
@@ -36,7 +35,7 @@ impl<Message> Widget<Message, Theme, Renderer> for MeshViewerWidget<'_> {
     }
 
     fn layout(
-        &self,
+        &mut self,
         _tree: &mut Tree,
         _renderer: &Renderer,
         limits: &layout::Limits,
@@ -54,13 +53,9 @@ impl<Message> Widget<Message, Theme, Renderer> for MeshViewerWidget<'_> {
         _cursor: mouse::Cursor,
         _viewport: &Rectangle,
     ) {
-        use iced::advanced::Renderer as _;
         use iced::advanced::graphics::mesh::Renderer as _;
 
-        let offset = layout.position();
-        let offset_vec = Vector::new(offset.x, offset.y);
-
-        let mut contour_builder = PathBuilder::new(self.camera, offset_vec.convert());
+        let mut contour_builder = PathBuilder::new(self.camera);
         let mut i = 0;
         while i < self.triangulation.indices.len() {
             let ai = self.triangulation.indices[i];
@@ -75,8 +70,8 @@ impl<Message> Widget<Message, Theme, Renderer> for MeshViewerWidget<'_> {
             contour_builder.add_int_segment(c, a, 1.0);
             i += 3;
         }
-        if let Some(mesh) = contour_builder.into_mesh(self.schema.main) {
-            renderer.with_translation(Vector::new(0.0, 0.0), |renderer| renderer.draw_mesh(mesh));
+        if let Some(mesh) = contour_builder.into_mesh(self.schema.main, layout.bounds()) {
+            renderer.draw_mesh(mesh);
         }
     }
 }

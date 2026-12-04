@@ -14,10 +14,12 @@ impl EditorApp {
                 .push(
                     Container::new(
                         pick_list(
-                            &ModeOption::ALL[..],
                             Some(self.state.triangle.mode),
-                            on_select_mode,
-                        ).width(Length::Fixed(160.0))
+                            &ModeOption::ALL[..],
+                            ToString::to_string,
+                        )
+                        .on_select(on_select_mode)
+                        .width(Length::Fixed(160.0))
                     )
                         .height(Length::Fill)
                         .align_y(Alignment::Center)
