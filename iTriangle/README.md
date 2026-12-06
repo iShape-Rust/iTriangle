@@ -11,7 +11,7 @@ iTriangle provides reliable, deterministic 2D polygon triangulation for complex 
 
 *For detailed performance benchmarks, check out the* [Performance Comparison](https://ishape-rust.github.io/iShape-js/triangle/performance/performance.html)
 
-<img src="https://raw.githubusercontent.com/iShape-Rust/iTriangle/blob/main/readme/triangulation_process.gif" width="512"/>
+<img src="https://raw.githubusercontent.com/iShape-Rust/iTriangle/refs/tags/readme-assets-v1/readme/triangulation_process.gif" width="512"/>
 
 ## Table of Contents
 
@@ -62,7 +62,7 @@ iTriangle is designed around a deterministic integer core:
 
 ## Architecture Overview
 
-<img src="readme/architecture.svg" width="700"/>
+<img src="https://raw.githubusercontent.com/iShape-Rust/iTriangle/refs/tags/readme-assets-v1/readme/architecture.svg" width="700"/>
 
 ## Quick Start
 
@@ -122,7 +122,7 @@ let mesh = triangulator.triangulate(&shape);
 
 ### Single Shape Triangulation
 
-<img src="readme/cheese_example.svg" width="500"/>
+<img src="https://raw.githubusercontent.com/iShape-Rust/iTriangle/refs/tags/readme-assets-v1/readme/cheese_example.svg" width="500"/>
 
 ```rust
 use i_triangle::float::triangulatable::Triangulatable;
@@ -249,7 +249,7 @@ println!("relaxation: {relaxation:?}");
 
 | Relaxed Uniform Delaunay Mesh | Centroid Net |
 | --- | --- |
-| <img src="readme/eagle_tessellation.svg" width="360"/> | <img src="readme/eagle_centroid.svg" width="360"/> |
+| <img src="https://raw.githubusercontent.com/iShape-Rust/iTriangle/refs/tags/readme-assets-v1/readme/eagle_tessellation.svg" width="360"/> | <img src="https://raw.githubusercontent.com/iShape-Rust/iTriangle/refs/tags/readme-assets-v1/readme/eagle_centroid.svg" width="360"/> |
 
 The complete reproducible renderer, including the eagle contours, is available in
 [`examples/eagle_svg.rs`](examples/eagle_svg.rs).
@@ -438,7 +438,7 @@ Benchmarks and interactive demos are available here:
 
 | Delaunay | Convex Polygons | Steiner Points |
 | --- | --- | --- |
-| <img src="readme/star_triangle.svg" width="200"/> | <img src="readme/star_polygon.svg" width="200"/> | <img src="readme/eagle_triangles_extra_points.svg" width="250"/> |
+| <img src="https://raw.githubusercontent.com/iShape-Rust/iTriangle/refs/tags/readme-assets-v1/readme/star_triangle.svg" width="200"/> | <img src="https://raw.githubusercontent.com/iShape-Rust/iTriangle/refs/tags/readme-assets-v1/readme/star_polygon.svg" width="200"/> | <img src="https://raw.githubusercontent.com/iShape-Rust/iTriangle/refs/tags/readme-assets-v1/readme/eagle_triangles_extra_points.svg" width="250"/> |
 
 ## Contributing
 
