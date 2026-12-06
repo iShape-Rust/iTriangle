@@ -438,7 +438,7 @@ Benchmarks and interactive demos are available here:
 
 | Delaunay | Convex Polygons | Steiner Points |
 | --- | --- | --- |
-| <img src="https://raw.githubusercontent.com/iShape-Rust/iTriangle/refs/tags/readme-assets-v1/readme/star_triangle.svg" width="200"/> | <img src="https://raw.githubusercontent.com/iShape-Rust/iTriangle/refs/tags/readme-assets-v1/readme/star_polygon.svg" width="200"/> | <img src="https://raw.githubusercontent.com/iShape-Rust/iTriangle/refs/tags/readme-assets-v1/readme/eagle_triangles_extra_points.svg" width="250"/> |
+| <img src="https://raw.githubusercontent.com/iShape-Rust/iTriangle/refs/tags/readme-assets-v2/readme/star_triangle.svg" width="200"/> | <img src="https://raw.githubusercontent.com/iShape-Rust/iTriangle/refs/tags/readme-assets-v1/readme/star_polygon.svg" width="200"/> | <img src="https://raw.githubusercontent.com/iShape-Rust/iTriangle/refs/tags/readme-assets-v1/readme/eagle_triangles_extra_points.svg" width="250"/> |
 
 ## Contributing
 
