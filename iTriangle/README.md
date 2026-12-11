@@ -364,6 +364,8 @@ The Minkowski sum is `A + B = {a + b}`. Minkowski difference here means
 `A + (-B) = {a - b}`: it reflects the second region through the origin. It is
 not erosion or Boolean subtraction, and it does not undo a sum.
 
+<img src="https://raw.githubusercontent.com/iShape-Rust/iTriangle/refs/heads/main/readme/minkowski_sum.gif" alt="Animated example of a Minkowski sum" width="512"/>
+
 For a single operation, the convenience functions use `i32` and automatically
 choose a common domain containing both sources and the result. Both sources use
 the same fill rule:
