@@ -1,27 +1,17 @@
+use crate::index::NIL_INDEX;
 use alloc::vec::Vec;
 
-#[derive(Copy, Clone)]
-pub(crate) struct PhantomHandler {
-    pub(crate) vertex: usize,
-    pub(crate) triangle: usize,
-}
-
 pub(crate) struct PhantomEdgePool {
-    buffer: Vec<PhantomHandler>,
+    triangles: Vec<usize>,
     unused: Vec<usize>,
 }
 
 impl PhantomEdgePool {
     const INIT_LEN: usize = 8;
 
-    const EMPTY: PhantomHandler = PhantomHandler {
-        vertex: usize::MAX,
-        triangle: usize::MAX,
-    };
-
     pub(crate) fn new() -> Self {
         let mut store = Self {
-            buffer: Vec::with_capacity(Self::INIT_LEN),
+            triangles: Vec::with_capacity(Self::INIT_LEN),
             unused: Vec::with_capacity(Self::INIT_LEN),
         };
         store.reserve(Self::INIT_LEN);
@@ -31,31 +21,26 @@ impl PhantomEdgePool {
     #[inline]
     fn reserve(&mut self, length: usize) {
         debug_assert!(length > 0);
-        let n = self.buffer.len();
-        self.buffer.reserve(length);
-        self.buffer.resize(self.buffer.len() + length, Self::EMPTY);
+        let n = self.triangles.len();
+        self.triangles.resize(n + length, NIL_INDEX);
         self.unused.reserve(length);
         self.unused.extend((n..n + length).rev());
     }
 
     #[inline]
-    pub(crate) fn get(&self, index: usize) -> Option<PhantomHandler> {
-        let item = self.buffer[index];
-        if item.triangle == usize::MAX {
-            None
-        } else {
-            Some(item)
-        }
+    pub(crate) fn triangle(&self, edge: usize) -> Option<usize> {
+        let triangle = self.triangles[edge];
+        (triangle != NIL_INDEX).then_some(triangle)
     }
 
     #[inline]
-    pub(crate) fn register_phantom_link(&mut self, index: usize, handler: PhantomHandler) {
-        debug_assert!(self.buffer[index].triangle == usize::MAX);
-        self.buffer[index] = handler;
+    pub(crate) fn link(&mut self, edge: usize, triangle: usize) {
+        debug_assert_eq!(self.triangles[edge], NIL_INDEX);
+        self.triangles[edge] = triangle;
     }
 
     #[inline]
-    pub(crate) fn alloc_phantom_index(&mut self) -> usize {
+    pub(crate) fn alloc(&mut self) -> usize {
         if self.unused.is_empty() {
             self.reserve(self.unused.capacity());
         }
@@ -63,8 +48,8 @@ impl PhantomEdgePool {
     }
 
     #[inline]
-    pub(crate) fn free_phantom_index(&mut self, index: usize) {
-        self.buffer[index] = Self::EMPTY;
-        self.unused.push(index)
+    pub(crate) fn free(&mut self, edge: usize) {
+        self.triangles[edge] = NIL_INDEX;
+        self.unused.push(edge);
     }
 }

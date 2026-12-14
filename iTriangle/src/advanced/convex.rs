@@ -134,8 +134,8 @@ impl<I: IntNumber> ConvexPolygonBuilder<I> {
     }
 
     pub(super) fn add(&mut self, edge: Edge, triangle: &IntTriangle<I>) -> bool {
-        let v_index = triangle.opposite(edge.triangle_index);
-        let v = triangle.vertices[v_index];
+        let corner = triangle.opposite(edge.triangle_index);
+        let v = triangle.vertices[corner as usize];
 
         // a0 -> a1 -> p
 
@@ -165,8 +165,8 @@ impl<I: IntNumber> ConvexPolygonBuilder<I> {
             return false;
         }
 
-        let prev_neighbor = triangle.neighbors[(v_index + 2) % 3];
-        let next_neighbor = triangle.neighbors[(v_index + 1) % 3];
+        let prev_neighbor = triangle.neighbors[corner.prev_index()];
+        let next_neighbor = triangle.neighbors[corner.next_index()];
 
         let new_index = self.nodes.len();
 

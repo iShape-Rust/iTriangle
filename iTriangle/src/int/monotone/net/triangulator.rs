@@ -1,8 +1,8 @@
 use crate::geom::point::IndexPoint;
-use crate::geom::triangle::IntTriangle;
+use crate::geom::triangle::{Corner, IntTriangle};
 use crate::int::monotone::chain::builder::ChainVertexExport;
 use crate::int::monotone::chain::vertex::{ChainVertex, VertexType};
-use crate::int::monotone::net::phantom::{PhantomEdgePool, PhantomHandler};
+use crate::int::monotone::net::phantom::PhantomEdgePool;
 use crate::int::monotone::net::section::{Content, EdgeType, Section, TriangleEdge};
 use crate::int::monotone::v_segment::VSegment;
 use crate::int::triangulation::RawIntTriangulation;
@@ -86,16 +86,11 @@ impl<I: IntNumber> NetBuilder<'_, I> {
 
     #[inline]
     fn get_unique_phantom_edge_index(&mut self) -> usize {
-        self.phantom_store.alloc_phantom_index()
+        self.phantom_store.alloc()
     }
 
     #[inline]
-    fn insert_triangle_with_neighbor_link(
-        &mut self,
-        edge: &TriangleEdge<I>,
-        vertex: usize,
-        mut new_triangle: IntTriangle<I>,
-    ) -> usize {
+    fn attach_by_a(&mut self, edge: &TriangleEdge<I>, mut new_triangle: IntTriangle<I>) -> usize {
         let new_index = self.next_triangle_index();
         match edge.kind {
             EdgeType::Regular(triangle_index) => {
@@ -103,27 +98,18 @@ impl<I: IntNumber> NetBuilder<'_, I> {
                     self.triangulation.triangles.push(new_triangle);
                     return new_index;
                 }
-                new_triangle.set_neighbor(vertex, triangle_index);
+                new_triangle.set_neighbor(Corner::A, triangle_index);
                 let other = &mut self.triangulation.triangles[triangle_index];
                 let vi = other.other_vertex(edge.a.index, edge.b.index);
                 other.set_neighbor(vi, new_index);
             }
             EdgeType::Phantom(edge_index) => {
-                if let Some(handler) = self.phantom_store.get(edge_index) {
-                    // if exist update neighbor
-                    self.triangulation.triangles[handler.triangle]
-                        .set_neighbor(handler.vertex, new_index);
-                    new_triangle.set_neighbor(vertex, handler.triangle);
-                    self.phantom_store.free_phantom_index(edge_index);
+                if let Some(triangle_index) = self.phantom_store.triangle(edge_index) {
+                    self.triangulation.triangles[triangle_index].set_neighbor(Corner::A, new_index);
+                    new_triangle.set_neighbor(Corner::A, triangle_index);
+                    self.phantom_store.free(edge_index);
                 } else {
-                    // create a phantom edge
-                    self.phantom_store.register_phantom_link(
-                        edge_index,
-                        PhantomHandler {
-                            vertex,
-                            triangle: new_index,
-                        },
-                    );
+                    self.phantom_store.link(edge_index, new_index);
                 }
             }
         }
@@ -238,17 +224,17 @@ impl<I: IntNumber> Section<I> {
         // Iterate all but last edge
         for ei in edges.iter().take(edges.len().saturating_sub(1)) {
             let mut triangle = IntTriangle::abc(vp, ei.a, ei.b);
-            triangle.set_neighbor(1, net_builder.next_triangle_index() + 1);
-            triangle.set_neighbor(2, prev_index);
+            triangle.set_neighbor(Corner::B, net_builder.next_triangle_index() + 1);
+            triangle.set_neighbor(Corner::C, prev_index);
 
-            prev_index = net_builder.insert_triangle_with_neighbor_link(ei, 0, triangle);
+            prev_index = net_builder.attach_by_a(ei, triangle);
         }
 
         // Final triangle links only to previous
         if let Some(last_edge) = edges.last() {
             let mut triangle = IntTriangle::abc(vp, last_edge.a, last_edge.b);
-            triangle.set_neighbor(2, prev_index);
-            net_builder.insert_triangle_with_neighbor_link(last_edge, 0, triangle);
+            triangle.set_neighbor(Corner::C, prev_index);
+            net_builder.attach_by_a(last_edge, triangle);
         }
     }
 
@@ -363,8 +349,8 @@ impl<I: IntNumber> Section<I> {
         let e0 = &edges[i];
 
         let mut t0 = IntTriangle::abc(vp, e0.a, e0.b);
-        t0.set_neighbor(1, net_builder.triangulation.triangles.len() + 1);
-        let mut index = net_builder.insert_triangle_with_neighbor_link(e0, 0, t0);
+        t0.set_neighbor(Corner::B, net_builder.triangulation.triangles.len() + 1);
+        let mut index = net_builder.attach_by_a(e0, t0);
 
         let top_edge = TriangleEdge::regular(e0.a, vp, index);
 
@@ -388,14 +374,14 @@ impl<I: IntNumber> Section<I> {
                 break;
             }
             let mut triangle = IntTriangle::abc(vp, ei.a, ei.b);
-            triangle.set_neighbor(1, next_index);
-            triangle.set_neighbor(2, index);
-            index = net_builder.insert_triangle_with_neighbor_link(ei, 0, triangle);
+            triangle.set_neighbor(Corner::B, next_index);
+            triangle.set_neighbor(Corner::C, index);
+            index = net_builder.attach_by_a(ei, triangle);
             next_index = index + 2;
 
             i += 1;
         }
-        net_builder.triangulation.triangles[index].remove_neighbor(1);
+        net_builder.triangulation.triangles[index].remove_neighbor(Corner::B);
 
         let bottom_edge = TriangleEdge::regular(vp, edges[i - 1].b, index);
 
@@ -426,8 +412,7 @@ impl<I: IntNumber> Section<I> {
             return;
         }
 
-        let mut index =
-            net_builder.insert_triangle_with_neighbor_link(e0, 0, IntTriangle::abc(vp, e0.a, e0.b));
+        let mut index = net_builder.attach_by_a(e0, IntTriangle::abc(vp, e0.a, e0.b));
 
         let mut n = 1;
         let mut eb = e0.b;
@@ -438,11 +423,11 @@ impl<I: IntNumber> Section<I> {
             eb = ei.b;
             n += 1;
             let mut triangle = IntTriangle::abc(vp, ei.a, ei.b);
-            triangle.set_neighbor(2, index);
+            triangle.set_neighbor(Corner::C, index);
             let prev_index = index;
-            index = net_builder.insert_triangle_with_neighbor_link(ei, 0, triangle);
+            index = net_builder.attach_by_a(ei, triangle);
 
-            net_builder.triangulation.triangles[prev_index].set_neighbor(1, index);
+            net_builder.triangulation.triangles[prev_index].set_neighbor(Corner::B, index);
         }
 
         if edges.len() == n {
@@ -478,8 +463,7 @@ impl<I: IntNumber> Section<I> {
             return;
         }
 
-        let mut index =
-            net_builder.insert_triangle_with_neighbor_link(el, 0, IntTriangle::abc(vp, el.a, el.b));
+        let mut index = net_builder.attach_by_a(el, IntTriangle::abc(vp, el.a, el.b));
         let mut ea = el.a;
         let mut n = 1;
         for ei in edges.iter().rev().skip(1) {
@@ -489,11 +473,11 @@ impl<I: IntNumber> Section<I> {
             ea = ei.a;
             n += 1;
             let mut triangle = IntTriangle::abc(vp, ei.a, ei.b);
-            triangle.set_neighbor(1, index);
+            triangle.set_neighbor(Corner::B, index);
             let prev_index = index;
-            index = net_builder.insert_triangle_with_neighbor_link(ei, 0, triangle);
+            index = net_builder.attach_by_a(ei, triangle);
 
-            net_builder.triangulation.triangles[prev_index].set_neighbor(2, index);
+            net_builder.triangulation.triangles[prev_index].set_neighbor(Corner::C, index);
         }
         edges.truncate(edges.len() - n);
 
@@ -558,8 +542,8 @@ impl<I: IntNumber> Section<I> {
         let e0 = &edges[i];
 
         let mut t0 = IntTriangle::abc(vp, e0.a, e0.b);
-        t0.set_neighbor(1, net_builder.triangulation.triangles.len() + 1);
-        let mut index = net_builder.insert_triangle_with_neighbor_link(e0, 0, t0);
+        t0.set_neighbor(Corner::B, net_builder.triangulation.triangles.len() + 1);
+        let mut index = net_builder.attach_by_a(e0, t0);
 
         let top_edge = TriangleEdge::regular(e0.a, vp, index);
 
@@ -575,14 +559,14 @@ impl<I: IntNumber> Section<I> {
                 break;
             }
             let mut triangle = IntTriangle::abc(vp, ei.a, ei.b);
-            triangle.set_neighbor(1, next_index);
-            triangle.set_neighbor(2, index);
-            index = net_builder.insert_triangle_with_neighbor_link(ei, 0, triangle);
+            triangle.set_neighbor(Corner::B, next_index);
+            triangle.set_neighbor(Corner::C, index);
+            index = net_builder.attach_by_a(ei, triangle);
             next_index = index + 2;
 
             i += 1;
         }
-        net_builder.triangulation.triangles[index].remove_neighbor(1);
+        net_builder.triangulation.triangles[index].remove_neighbor(Corner::B);
 
         let bottom_edge = TriangleEdge::regular(vp, edges[i - 1].b, index);
 
