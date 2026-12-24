@@ -23,7 +23,7 @@ pub(crate) fn polygon_centroid<I: IntNumber>(
         let b = polygon[(index + 1) % polygon.len()] - origin;
         let cross = a.cross_product(b);
 
-        area_two = area_two + cross;
+        area_two += cross;
         x_numerator = x_numerator.checked_add(SignedProduct::multiply(a.x + b.x, cross))?;
         y_numerator = y_numerator.checked_add(SignedProduct::multiply(a.y + b.y, cross))?;
     }

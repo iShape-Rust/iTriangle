@@ -117,11 +117,11 @@ where
 
         while x < max_x {
             candidates.push(IntPoint::new(I::from_wide(x), I::from_wide(y)));
-            x = x + step;
+            x += step;
         }
 
         row += 1;
-        y = y + row_step;
+        y += row_step;
     }
 
     let contains = geometry.contains_points(&candidates);

@@ -42,7 +42,7 @@ impl<'a, I: OverlayInt> Walk<'a, I> {
         for _ in 0..points.len() {
             let a = points[walk.index] - origin;
             let b = points[walk.next_index()] - origin;
-            winding = winding + a.cross_product(b);
+            winding += a.cross_product(b);
             walk.advance();
         }
         if winding == I::Wide::ZERO {

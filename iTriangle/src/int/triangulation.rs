@@ -354,7 +354,7 @@ impl<I: IntNumber> RawIntTriangulation<I> {
             let b = t.vertices[1].point;
             let c = t.vertices[2].point;
 
-            s = s + Triangle::area_two(a, b, c);
+            s += Triangle::area_two(a, b, c);
         }
         s
     }
