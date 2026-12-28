@@ -15,6 +15,8 @@ impl<I: IntNumber> IntDelaunay<I> {
     ///
     /// This is similar to a centroidal Voronoi diagram.
     ///
+    /// A vertex where separate parts of the mesh touch gets one polygon per part.
+    ///
     /// # Parameters
     /// - `min_area`: minimum polygon area to emit
     ///
@@ -24,15 +26,15 @@ impl<I: IntNumber> IntDelaunay<I> {
         let two_area = min_area << 1;
         let n = self.triangles.len();
 
-        let mut visited_index = vec![false; self.points.len()];
+        let mut visited_corner = vec![[false; 3]; n];
         let mut result = Vec::with_capacity(self.points.len() / 4);
 
         for triangle_index in 0..n {
-            for v in self.triangles[triangle_index].vertices.iter() {
-                if visited_index[v.index] {
+            for (corner, v) in self.triangles[triangle_index].vertices.iter().enumerate() {
+                if visited_corner[triangle_index][corner] {
                     continue;
                 }
-                visited_index[v.index] = true;
+                visited_corner[triangle_index][corner] = true;
 
                 // go in counter-clockwise direction first
 
@@ -43,6 +45,7 @@ impl<I: IntNumber> IntDelaunay<I> {
                 contour.push(mid);
                 while next_index < self.triangles.len() && next_index != triangle_index {
                     t = &self.triangles[next_index];
+                    visited_corner[next_index][t.corner(v.index)] = true;
                     (next_index, mid) = t.left_neighbor_and_mid_edge(v.index);
                     contour.push(t.center());
                     contour.push(mid);
@@ -62,6 +65,7 @@ impl<I: IntNumber> IntDelaunay<I> {
                 start_contour.push(mid);
                 while next_index < self.triangles.len() {
                     t = &self.triangles[next_index];
+                    visited_corner[next_index][t.corner(v.index)] = true;
                     (next_index, mid) = t.right_neighbor_and_mid_edge(v.index);
                     start_contour.push(t.center());
                     start_contour.push(mid);
@@ -92,6 +96,17 @@ impl<I: IntNumber> SafeAdd<I> for Vec<IntContour<I>> {
 }
 
 impl<I: IntNumber> IntTriangle<I> {
+    #[inline]
+    fn corner(&self, vertex_index: usize) -> usize {
+        if self.vertices[0].index == vertex_index {
+            0
+        } else if self.vertices[1].index == vertex_index {
+            1
+        } else {
+            2
+        }
+    }
+
     #[inline]
     fn right_neighbor_and_mid_edge(&self, vertex_index: usize) -> (usize, IntPoint<I>) {
         if self.vertices[0].index == vertex_index {
@@ -157,6 +172,7 @@ mod tests {
     use crate::int::triangulatable::IntTriangulatable;
     use alloc::vec;
     use i_overlay::i_float::int::point::IntPoint;
+    use i_overlay::i_shape::int::area::Area;
 
     #[test]
     fn test_0() {
@@ -172,5 +188,37 @@ mod tests {
             .into_delaunay()
             .centroid_net(0u64);
         assert_eq!(centroids.len(), 5);
+    }
+
+    #[test]
+    fn hole_touching_outer_corner() {
+        // Coordinates are multiples of 6, so edge midpoints and centers are exact.
+        let shape = vec![
+            vec![
+                IntPoint::new(0, 0),
+                IntPoint::new(36, 0),
+                IntPoint::new(36, 36),
+                IntPoint::new(0, 36),
+            ],
+            vec![
+                IntPoint::new(0, 0),
+                IntPoint::new(12, 24),
+                IntPoint::new(24, 12),
+            ],
+        ];
+
+        let centroids = shape.triangulate().into_delaunay().centroid_net(0u64);
+
+        // 6 distinct points, and (0, 0) belongs to two separate parts of the mesh.
+        let touching = centroids
+            .iter()
+            .filter(|contour| contour.contains(&IntPoint::new(0, 0)))
+            .count();
+        assert_eq!(touching, 2);
+        assert_eq!(centroids.len(), 7);
+
+        // Square 2 * 36 * 36 minus hole 24 * 24 - 12 * 12.
+        let area_two: i64 = centroids.iter().map(|contour| contour.area_two()).sum();
+        assert_eq!(area_two, 2160);
     }
 }
